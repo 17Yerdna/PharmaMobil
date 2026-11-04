@@ -1,6 +1,7 @@
 package pe.edu.upeu.pharmamobil.data.repository
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import pe.edu.upeu.pharmamobil.data.local.ProductoLocal
@@ -11,6 +12,9 @@ import pe.edu.upeu.pharmamobil.data.remote.ejecutarLlamada
 import pe.edu.upeu.pharmamobil.domain.error.ErrorApi
 import pe.edu.upeu.pharmamobil.domain.error.ErrorApiException
 import pe.edu.upeu.pharmamobil.domain.model.Producto
+import pe.edu.upeu.pharmamobil.domain.model.EstadoEnvio
+import pe.edu.upeu.pharmamobil.domain.model.PoliticaReintento
+import pe.edu.upeu.pharmamobil.domain.port.Telemetria
 import pe.edu.upeu.pharmamobil.domain.repository.ProductoRepository
 import pe.edu.upeu.pharmamobil.platform.ProveedorHora
 
@@ -23,7 +27,8 @@ class ProductoRepositorioOffline(
     private val local: ProductoLocal,
     private val api: ProductoApi,
     private val proveedorHora: ProveedorHora,
-    private val categoriaPorDefecto: Long = 1L
+    private val categoriaPorDefecto: Long = 1L,
+    private val telemetria: Telemetria? = null
 ) : ProductoRepository {
 
     private val mutexSincronizacion = Mutex()
@@ -33,6 +38,7 @@ class ProductoRepositorioOffline(
      * Expone un flujo reactivo que emite en tiempo real cualquier cambio en el inventario local.
      */
     override fun observar(): Flow<List<Producto>> = local.observarTodos()
+    override fun observarEnvios(): Flow<List<EstadoEnvio>> = local.observarEnvios()
 
     /**
      * Retorna la hora formateada de la última sincronización remota exitosa.
@@ -46,21 +52,21 @@ class ProductoRepositorioOffline(
 
     /**
      * Ejecuta el ciclo de sincronización bidireccional con el servidor protegido por [Mutex]:
-     * 1. Sube todos los productos pendientes (IDs negativos) mediante POST.
+     * 1. Sube los pendientes autorizados; excluye fallidas, esperas y envíos inciertos.
      * 2. Reemplaza atómicamente cada ID negativo por la respuesta positiva del servidor.
      * 3. Descarga el catálogo completo del servidor y refresca la caché local sin borrar pendientes.
      * 4. Propaga cualquier error de red o timeout tipado como [ErrorApiException] sin silenciarlo.
      */
     override suspend fun sincronizar(): Result<Unit> = mutexSincronizacion.withLock {
-        runCatching {
+        try {
+            var primerError: Throwable? = null
             // 1. Subir pendientes
             val pendientes = local.pendientes()
             for (pendiente in pendientes) {
-                val resultadoPost = ejecutarLlamada {
-                    api.crear(pendiente.toRequest(categoriaPorDefecto))
-                }
-                val respuestaDto = resultadoPost.getOrThrow()
-                local.reemplazarIdTemporalPorRemoto(pendiente.id, respuestaDto.toDomain())
+                val envio = local.obtenerEnvio(pendiente.id) ?: continue
+                if (envio.fallida || envio.requiereConfirmacion ||
+                    (envio.proximoIntentoMillis ?: 0L) > proveedorHora.ahoraMillis()) continue
+                enviarPendiente(pendiente).onFailure { if (primerError == null) primerError = it }
             }
 
             // 2. Descargar catálogo remoto más reciente
@@ -70,11 +76,60 @@ class ProductoRepositorioOffline(
             val remotos = resultadoListar.getOrThrow()
             local.guardarRemotos(remotos)
 
+            primerError?.let { throw it }
+            check(local.pendientes().isEmpty()) { "Hay cambios locales que requieren revisión antes de reenviarse." }
+
             // 3. SOLO TRAS ÉXITO TOTAL DE 1 Y 2: Registrar timestamp persistente en SQLite
             val ahora = proveedorHora.ahoraMillis()
             local.guardarTimestampSincronizacion(ahora)
             ultimaHoraSincronizada = proveedorHora.obtenerHoraActualFormateada()
+            telemetria?.registrarEvento("sincronizacion_completada", mapOf("pantalla" to "productos"))
+            Result.success(Unit)
+        } catch (c: CancellationException) {
+            throw c
+        } catch (e: Exception) {
+            Result.failure(e)
         }
+    }
+
+    override suspend fun reintentarEnvio(id: Long, confirmarPosibleDuplicado: Boolean): Result<Unit> =
+        mutexSincronizacion.withLock {
+            val envio = local.obtenerEnvio(id)
+                ?: return@withLock Result.failure(IllegalArgumentException("El cambio ya no está pendiente"))
+            if (envio.requiereConfirmacion && !confirmarPosibleDuplicado)
+                return@withLock Result.failure(IllegalStateException("Revise el servidor: reenviar podría duplicar el registro."))
+            if (!envio.fallida && (envio.proximoIntentoMillis ?: 0L) > proveedorHora.ahoraMillis())
+                return@withLock Result.failure(IllegalStateException("Espere antes del siguiente intento."))
+            val producto = local.pendientes().first { it.id == id }
+            local.prepararReintento(id)
+            enviarPendiente(producto).map { Unit }
+        }
+
+    private suspend fun enviarPendiente(producto: Producto): Result<Producto> {
+        // Persistir antes de transmitir: incluso una cancelación o cierre deja el resultado como incierto.
+        local.marcarEnviando(producto.id)
+        val resultado = ejecutarLlamada { api.crear(producto.toRequest(categoriaPorDefecto)).toDomain() }
+        resultado.onSuccess { local.reemplazarIdTemporalPorRemoto(producto.id, it) }
+            .onFailure { fallo ->
+                val error = (fallo as? ErrorApiException)?.error
+                val transitorio = error is ErrorApi.SinConexion || error is ErrorApi.TiempoAgotado || error is ErrorApi.Servidor
+                val mensaje = when (error) {
+                    is ErrorApi.Validacion -> "Validación: " + error.porCampo.entries.joinToString { "${it.key}: ${it.value}" }
+                    ErrorApi.NoEncontrado -> "Recurso inexistente (404)."
+                    is ErrorApi.Conflicto -> "Conflicto (409). Revise los datos remotos."
+                    ErrorApi.SinPermiso -> "Sin privilegio suficiente (403)."
+                    ErrorApi.NoAutorizado -> "Sesión vencida (401). Inicie sesión de nuevo."
+                    ErrorApi.SinConexion -> "Fallo de conexión. Revise el servidor antes de reenviar."
+                    ErrorApi.TiempoAgotado -> "Tiempo agotado. El servidor pudo guardar el registro."
+                    else -> "Servicio no disponible. Revise el servidor antes de reenviar."
+                }
+                val intentos = local.obtenerEnvio(producto.id)?.intentos ?: 0
+                local.registrarFallo(producto.id, mensaje, !transitorio, transitorio,
+                    if (transitorio) proveedorHora.ahoraMillis() + PoliticaReintento.esperaMillis(intentos) else null)
+                telemetria?.registrarError(fallo, mapOf("pantalla" to "productos", "operacion" to "registrar",
+                    "tipo_error" to if (transitorio) "red" else "validacion"))
+            }
+        return resultado
     }
 
     /**
@@ -95,30 +150,25 @@ class ProductoRepositorioOffline(
      * 1. Guarda de inmediato en SQLite con ID negativo temporal y pendiente = 1.
      * 2. Intenta la sincronización inmediata con el backend REST.
      * 3. Si no hay conexión o expira el tiempo, devuelve el producto guardado localmente (éxito offline).
-     * 4. Si el servidor rechaza con 400 (validación) o 403 (permisos), revierte el pendiente local y lanza el error.
+     * 4. Si el servidor rechaza los datos, conserva la fila fallida y propaga el error tipado.
      */
     override suspend fun registrar(producto: Producto): Producto = mutexSincronizacion.withLock {
         val guardadoLocal = local.guardarLocalPendiente(producto)
 
-        val resultadoRemoto = ejecutarLlamada {
-            api.crear(guardadoLocal.toRequest(categoriaPorDefecto))
-        }
+        val resultadoRemoto = enviarPendiente(guardadoLocal)
 
         if (resultadoRemoto.isSuccess) {
-            val remoto = resultadoRemoto.getOrThrow().toDomain()
-            local.reemplazarIdTemporalPorRemoto(guardadoLocal.id, remoto)
-            remoto
+            resultadoRemoto.getOrThrow()
         } else {
             val excepcion = resultadoRemoto.exceptionOrNull()
             val errorApi = (excepcion as? ErrorApiException)?.error
             when (errorApi) {
-                is ErrorApi.SinConexion, is ErrorApi.TiempoAgotado -> {
+                is ErrorApi.SinConexion, is ErrorApi.TiempoAgotado, is ErrorApi.Servidor -> {
                     // Éxito local: queda pendiente de sincronización
                     guardadoLocal
                 }
                 else -> {
-                    // Fallo del servidor/negocio: descartar de SQLite local y propagar error tipado
-                    local.eliminarPorId(guardadoLocal.id)
+                    // Conservar la fila fallida para su revisión; nunca perder la edición local.
                     throw (excepcion ?: Exception("Error al registrar producto"))
                 }
             }

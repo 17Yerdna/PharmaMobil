@@ -149,7 +149,8 @@ class ProductoRepositorioOfflineCommonTest {
                 else -> respond("", HttpStatusCode.NotFound)
             }
         }
-        val repo = ProductoRepositorioOffline(local, crearApiConEngine(mockEngine), TestProveedorHora())
+        val reloj = TestProveedorHora()
+        val repo = ProductoRepositorioOffline(local, crearApiConEngine(mockEngine), reloj)
 
         // 1. Registro sin red
         val guardadoOffline = repo.registrar(Producto(0L, "Amoxicilina 500mg", 18.0, 30, true))
@@ -158,6 +159,9 @@ class ProductoRepositorioOfflineCommonTest {
 
         // 2. Reconexión y sincronización
         redActiva = true
+        assertTrue(repo.sincronizar().isFailure, "Un POST incierto requiere revisión del usuario")
+        reloj.ahora += 1000L
+        assertTrue(repo.reintentarEnvio(guardadoOffline.id, confirmarPosibleDuplicado = true).isSuccess)
         val syncResult = repo.sincronizar()
 
         assertTrue(syncResult.isSuccess)

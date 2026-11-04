@@ -11,6 +11,10 @@ class SincronizarProductosUseCase(
 ) {
     suspend operator fun invoke(): Result<Unit> = repositorio.sincronizar()
 
+    fun observarEnvios() = repositorio.observarEnvios()
+    suspend fun reintentarEnvio(id: Long, confirmarPosibleDuplicado: Boolean) =
+        repositorio.reintentarEnvio(id, confirmarPosibleDuplicado)
+
     fun obtenerUltimaHoraSincronizada(): String? = repositorio.obtenerUltimaHoraSincronizada()
 
     fun obtenerUltimoSyncTimestamp(): Long? = repositorio.obtenerUltimoSyncTimestamp()

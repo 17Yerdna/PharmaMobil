@@ -117,7 +117,8 @@ class ProductoRepositorioOfflineTest {
             }
         }
         val api = ProductoApi(crearHttpClient(mockEngine, FakeAlmacenSeguro(), SessionCoordinator(), configTest))
-        val repo = ProductoRepositorioOffline(local, api, FakeProveedorHora("11:45:00"))
+        val reloj = FakeProveedorHora("11:45:00")
+        val repo = ProductoRepositorioOffline(local, api, reloj)
 
         val guardadoOffline = repo.registrar(
             Producto(id = 0L, nombre = "Amoxicilina 500mg", precio = 18.0, stock = 30, activo = true)
@@ -125,8 +126,11 @@ class ProductoRepositorioOfflineTest {
         assertTrue(guardadoOffline.id < 0L)
         assertEquals(1, local.pendientes().size)
 
-        // Activamos red y sincronizamos
+        // Recuperar red no autoriza a repetir automáticamente un POST incierto.
         modoOnline = true
+        assertTrue(repo.sincronizar().isFailure)
+        reloj.ahora += 1000L
+        assertTrue(repo.reintentarEnvio(guardadoOffline.id, confirmarPosibleDuplicado = true).isSuccess)
         val syncResultado = repo.sincronizar()
 
         assertTrue(syncResultado.isSuccess, "La sincronización con red debe completarse con éxito")
