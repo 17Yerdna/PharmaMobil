@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import pe.edu.upeu.pharmamobil.db.PharmaDb
 import pe.edu.upeu.pharmamobil.domain.model.Producto
+import pe.edu.upeu.pharmamobil.domain.model.EstadoEnvio
 
 /**
  * Fuente de datos local para la entidad [Producto], respaldada por SQLDelight / SQLite.
@@ -16,6 +17,24 @@ import pe.edu.upeu.pharmamobil.domain.model.Producto
 class ProductoLocal(private val db: PharmaDb) {
 
     private val queries = db.productoQueries
+
+    fun vincularUsuario(usuario: String, usuarioPrevio: String? = null) {
+        db.transaction {
+            val propietario = db.propietarioQueries.leer().executeAsOneOrNull() ?: usuarioPrevio
+            check(propietario == usuario || pendientes().isEmpty()) {
+                "Hay cambios pendientes de otra sesión. Ingrese con la cuenta original y resuélvalos antes de cambiar de usuario."
+            }
+            if (propietario != usuario) limpiarCacheSincronizada()
+            db.propietarioQueries.guardar(usuario)
+        }
+    }
+
+    fun limpiarCacheSincronizada() {
+        db.transaction {
+            queries.borrarSincronizados()
+            db.propietarioQueries.limpiarAntiguedad()
+        }
+    }
 
     /**
      * Emite un [Flow] reactivo con todos los productos almacenados en SQLite, ordenados alfabéticamente.
@@ -38,6 +57,25 @@ class ProductoLocal(private val db: PharmaDb) {
      */
     fun pendientes(): List<Producto> =
         queries.listarPendientes().executeAsList().map { it.toDomain() }
+
+    fun observarEnvios(): Flow<List<EstadoEnvio>> = queries.listarPendientes().asFlow()
+        .mapToList(Dispatchers.Default).map { filas -> filas.map { it.toEnvio() } }
+
+    fun obtenerEnvio(id: Long): EstadoEnvio? = queries.listarPendientes().executeAsList()
+        .firstOrNull { it.id == id }?.toEnvio()
+
+    fun registrarFallo(id: Long, mensaje: String, permanente: Boolean,
+                       requiereConfirmacion: Boolean, proximoIntentoMillis: Long?) {
+        queries.registrarFallo(mensaje, if (permanente) 1L else 0L,
+            if (requiereConfirmacion) 1L else 0L, proximoIntentoMillis, id)
+    }
+
+    fun prepararReintento(id: Long) = queries.prepararReintento(id)
+    fun marcarEnviando(id: Long) = queries.marcarEnviando(id)
+
+    private fun pe.edu.upeu.pharmamobil.db.Producto.toEnvio() = EstadoEnvio(
+        id, intentos.toInt(), ultimoError, fallida == 1L, requiereConfirmacion == 1L, proximoIntentoMillis
+    )
 
     /**
      * Calcula el siguiente identificador temporal negativo para evitar colisiones con IDs remotos positivos.

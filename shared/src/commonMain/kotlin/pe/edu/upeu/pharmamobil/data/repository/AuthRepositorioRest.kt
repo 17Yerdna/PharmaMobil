@@ -14,6 +14,7 @@ import io.ktor.utils.io.errors.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerializationException
 import pe.edu.upeu.pharmamobil.data.local.AlmacenSeguro
+import pe.edu.upeu.pharmamobil.data.local.ProductoLocal
 import pe.edu.upeu.pharmamobil.data.remote.dto.LoginRequestDto
 import pe.edu.upeu.pharmamobil.data.remote.dto.LoginResponseDto
 import pe.edu.upeu.pharmamobil.data.remote.dto.UsuarioResponseDto
@@ -29,10 +30,12 @@ import pe.edu.upeu.pharmamobil.domain.repository.AuthRepository
  */
 class AuthRepositorioRest(
     private val cliente: HttpClient,
-    private val almacen: AlmacenSeguro
+    private val almacen: AlmacenSeguro,
+    private val local: ProductoLocal? = null
 ) : AuthRepository {
 
     override suspend fun iniciarSesion(credenciales: Credenciales): Sesion {
+        val usuarioAnterior = almacen.leerIdentidad()?.first
         val loginResponse: LoginResponseDto = try {
             cliente.post("auth/login") {
                 setBody(LoginRequestDto(credenciales.usuario.trim(), credenciales.clave))
@@ -120,6 +123,14 @@ class AuthRepositorioRest(
             loginResponse.permisos.toSet()
         }
 
+        try {
+            local?.vincularUsuario(meResponse.username, usuarioAnterior)
+        } catch (e: IllegalStateException) {
+            almacen.borrarToken()
+            almacen.borrarIdentidad()
+            cliente.limpiarTokenAuth()
+            throw ErrorSesionException(ErrorSesion.ErrorDesconocido(e.message ?: "Cambios de otra sesión pendientes"))
+        }
         // Cachear identidad para restauración offline
         almacen.guardarIdentidad(meResponse.username, nombreFinal, permisosFinales)
 
@@ -214,6 +225,7 @@ class AuthRepositorioRest(
     }
 
     override suspend fun cerrarSesion() {
+        local?.limpiarCacheSincronizada()
         almacen.borrarToken()
         almacen.borrarIdentidad()
         cliente.limpiarTokenAuth()

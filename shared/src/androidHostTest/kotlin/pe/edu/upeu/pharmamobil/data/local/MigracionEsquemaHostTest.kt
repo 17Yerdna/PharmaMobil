@@ -15,7 +15,7 @@ import kotlin.test.assertNotNull
 class MigracionEsquemaHostTest {
 
     @Test
-    fun testMigracionEsquema1a2_creaMetadataYConservaProductosExistentes() {
+    fun testMigracionHastaVersionActual_conservaProductosYTimestamp() {
         // 1. Inicializar driver en memoria con esquema de versión 1
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         driver.execute(
@@ -50,6 +50,10 @@ class MigracionEsquemaHostTest {
         // 3. Ejecutar la migración formal 1 -> 2 gestionada por SQLDelight (1.sqm)
         PharmaDb.Schema.migrate(driver, 1, 2)
 
+        driver.execute(null, "INSERT INTO producto (id,nombre,precio,stock,pendiente) VALUES (-1,'Pendiente',3,2,1)", 0)
+        driver.execute(null, "INSERT INTO metadata_sincronizacion VALUES ('previo',1234)", 0)
+        PharmaDb.Schema.migrate(driver, 2, PharmaDb.Schema.version)
+
         // 4. Instanciar PharmaDb sobre el esquema migrado
         val db = PharmaDb(driver)
 
@@ -61,10 +65,16 @@ class MigracionEsquemaHostTest {
 
         // 6. Verificar que los productos preexistentes de la v1 siguen intactos
         val productos = db.productoQueries.listarTodos().executeAsList()
-        assertEquals(2, productos.size, "La migración no debe alterar ni borrar los productos preexistentes")
+        assertEquals(3, productos.size, "La migración no debe alterar ni borrar los productos preexistentes")
         assertEquals(1L, productos[0].id)
         assertEquals("Amoxicilina 500mg", productos[0].nombre)
         assertEquals(2L, productos[1].id)
         assertEquals("Ibuprofeno 400mg", productos[1].nombre)
+        val pendiente = productos.single { it.id == -1L }
+        assertEquals(1L, pendiente.pendiente)
+        assertEquals(0L, pendiente.intentos)
+        assertEquals(null, pendiente.ultimoError)
+        assertEquals(1234L, db.metadataSincronizacionQueries.obtenerTimestamp("previo").executeAsOne())
+        driver.close()
     }
 }

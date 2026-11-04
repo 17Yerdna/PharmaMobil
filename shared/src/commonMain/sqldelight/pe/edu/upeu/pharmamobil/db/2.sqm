@@ -1,0 +1,9 @@
+ALTER TABLE producto ADD COLUMN intentos INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE producto ADD COLUMN ultimoError TEXT;
+ALTER TABLE producto ADD COLUMN fallida INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE producto ADD COLUMN requiereConfirmacion INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE producto ADD COLUMN proximoIntentoMillis INTEGER;
+CREATE TABLE propietario_cache (
+    id INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
+    usuario TEXT NOT NULL
+);
