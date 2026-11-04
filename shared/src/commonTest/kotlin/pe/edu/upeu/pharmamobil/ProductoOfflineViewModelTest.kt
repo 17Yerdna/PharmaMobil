@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.setMain
 import pe.edu.upeu.pharmamobil.domain.error.ErrorApi
 import pe.edu.upeu.pharmamobil.domain.error.ErrorApiException
 import pe.edu.upeu.pharmamobil.domain.model.Producto
+import pe.edu.upeu.pharmamobil.domain.model.EstadoEnvio
 import pe.edu.upeu.pharmamobil.domain.platform.Compartidor
 import pe.edu.upeu.pharmamobil.domain.repository.ProductoRepository
 import pe.edu.upeu.pharmamobil.domain.usecase.ActualizarProductoUseCase
@@ -39,11 +40,15 @@ class ProductoOfflineViewModelTest {
     private class RepositorioDeEscenarios(productosIniciales: List<Producto> = emptyList()) : ProductoRepository {
         private val productosLocales = MutableStateFlow(productosIniciales)
         var conectado = false
+        var cancelarSync = false
         var hora: String? = null
         var timestamp: Long? = null
+        val envios = MutableStateFlow<List<EstadoEnvio>>(emptyList())
+        override fun observarEnvios() = envios.asStateFlow()
 
         override fun observar() = productosLocales.asStateFlow()
         override suspend fun sincronizar(): Result<Unit> {
+            if (cancelarSync) throw kotlinx.coroutines.CancellationException("Prueba de cancelación")
             if (!conectado) return Result.failure(ErrorApiException(ErrorApi.SinConexion))
             productosLocales.value = productosLocales.value.map { producto ->
                 if (producto.id < 0L) producto.copy(id = 101L) else producto
@@ -75,6 +80,32 @@ class ProductoOfflineViewModelTest {
         platformConfig = PlatformConfig(esDepuracion = true, urlBase = "http://localhost/"),
         proveedorHora = proveedorHora
     )
+
+    @Test
+    fun cancelacionNoDejaElIndicadorBloqueado() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val repo = RepositorioDeEscenarios().apply { cancelarSync = true }
+            val vm = crearViewModel(repo)
+            advanceUntilIdle()
+            assertFalse(vm.uiState.value.estaSincronizando)
+        } finally { Dispatchers.resetMain() }
+    }
+
+    @Test
+    fun falloLocalSeReflejaSinNuevaConsultaRemota() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val repo = RepositorioDeEscenarios(listOf(Producto(-1L,"Pendiente",3.0,2,true)))
+            val vm = crearViewModel(repo)
+            advanceUntilIdle()
+            repo.envios.value = listOf(EstadoEnvio(-1L,5,"Servidor",true,false,null))
+            advanceUntilIdle()
+            assertEquals(1, vm.uiState.value.totalFallidas)
+            assertEquals(5, vm.uiState.value.envios.single().intentos)
+            assertFalse(vm.uiState.value.estaSincronizando)
+        } finally { Dispatchers.resetMain() }
+    }
 
     @Test
     fun sinRed_muestraCatalogoLocalYAvisoDeConexion() = runTest {

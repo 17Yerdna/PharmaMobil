@@ -732,7 +732,8 @@ private fun ContenidoDestino(
             onNavigateToPedidos = { onNavigate(Screen.Pedidos) }
         )
         is Screen.Productos -> {
-            val viewModel = koinViewModel<ProductoViewModel>()
+            val viewModel = koinViewModel<ProductoViewModel>(key = "productos:${sesion.usuario}")
+            LaunchedEffect(sesion.token) { viewModel.sincronizar() }
             ProductoScreen(
                 viewModel = viewModel,
                 puedeEscribir = sesion.puede("CATALOGO_ESCRIBIR")

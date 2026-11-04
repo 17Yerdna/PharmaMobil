@@ -153,6 +153,9 @@ fun ProductoScreen(
             }
         }
 
+        pe.edu.upeu.pharmamobil.presentation.permiso.PermisoNotificacionesCard()
+        EstadoSincronizacionCard(uiState, viewModel::reintentarEnvio)
+
         // Indicador de operación global en curso
         if (uiState.operacion is Operacion.EnCurso) {
             Spacer(modifier = Modifier.height(8.dp))

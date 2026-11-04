@@ -20,6 +20,10 @@ import org.koin.dsl.module
  * Implementación del módulo de dependencias nativas para Android.
  */
 actual val platformModule: Module = module {
+    single { pe.edu.upeu.pharmamobil.data.permiso.GestorPermisosAndroid(androidContext()) }
+    single<pe.edu.upeu.pharmamobil.domain.permiso.GestorPermisos> {
+        get<pe.edu.upeu.pharmamobil.data.permiso.GestorPermisosAndroid>()
+    }
     single<HttpClientEngine> { OkHttp.create() }
     single<Compartidor> { CompartidorAndroid(androidContext()) }
     single<AlmacenSeguro> { AlmacenSeguroAndroid(androidContext()) }

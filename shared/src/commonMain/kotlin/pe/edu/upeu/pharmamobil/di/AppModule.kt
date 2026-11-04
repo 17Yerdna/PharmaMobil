@@ -26,19 +26,23 @@ private const val CATEGORIA_POR_DEFECTO = 1L
  * Módulo de la capa de datos: Registra HttpClient, BD SQLite, ProductoApi, AuthRepositorioRest y ProductoRepositorioOffline.
  */
 val dataModule = module {
+    single<pe.edu.upeu.pharmamobil.domain.port.Telemetria> {
+        pe.edu.upeu.pharmamobil.data.firebase.TelemetriaFirebase()
+    }
     single { crearHttpClient(get(), get(), get(), get()) }
     single { PharmaDb(get<CreadorDeDriver>().crear()) }
     singleOf(::ProductoLocal)
     singleOf(::ProductoApi)
     single<AuthRepository> {
-        AuthRepositorioRest(get(), get())
+        AuthRepositorioRest(get(), get(), get())
     }
     single {
         ProductoRepositorioOffline(
             local = get(),
             api = get(),
             proveedorHora = get(),
-            categoriaPorDefecto = CATEGORIA_POR_DEFECTO
+            categoriaPorDefecto = CATEGORIA_POR_DEFECTO,
+            telemetria = get()
         )
     }
     single<ProductoRepository> {

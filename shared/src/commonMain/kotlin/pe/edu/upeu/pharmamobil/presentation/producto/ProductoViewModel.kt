@@ -47,6 +47,12 @@ class ProductoViewModel(
 
     init {
         observarCatalogoLocal()
+        viewModelScope.launch {
+            sincronizarProductosUseCase.observarEnvios().collect { envios ->
+                _uiState.update { it.copy(envios = envios, totalFallidas = envios.count { fila -> fila.fallida }) }
+                actualizarFaseYContadores()
+            }
+        }
         actualizarTextoAntiguedad()
         if (sessionCoordinator.estadoSesion.value !is SesionEstado.OfflineSoloLectura) {
             sincronizar()
@@ -74,6 +80,7 @@ class ProductoViewModel(
      * No silencia los errores de conectividad para poder activar el indicador [avisoRed].
      */
     fun sincronizar() {
+        if (_uiState.value.estaSincronizando) return
         viewModelScope.launch {
             if (sessionCoordinator.estadoSesion.value is SesionEstado.OfflineSoloLectura) {
                 _uiState.update { it.copy(estaSincronizando = true) }
@@ -88,6 +95,7 @@ class ProductoViewModel(
             }
 
             _uiState.update { it.copy(estaSincronizando = true) }
+            try {
             val resultado = sincronizarProductosUseCase()
             resultado.onSuccess {
                 actualizarTextoAntiguedad()
@@ -103,10 +111,27 @@ class ProductoViewModel(
                 _uiState.update {
                     it.copy(
                         estaSincronizando = false,
-                        avisoRed = esFalloRed
+                        avisoRed = esFalloRed,
+                        operacion = if (esFalloRed) it.operacion else Operacion.Fallida(
+                            fallo.message ?: "No se completó la sincronización. Revise los cambios locales.")
                     )
                 }
             }
+            } finally {
+                _uiState.update { it.copy(estaSincronizando = false) }
+            }
+        }
+    }
+
+    fun reintentarEnvio(id: Long, confirmarPosibleDuplicado: Boolean) {
+        if (_uiState.value.estaSincronizando) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(estaSincronizando = true) }
+            try {
+                sincronizarProductosUseCase.reintentarEnvio(id, confirmarPosibleDuplicado)
+                    .onFailure { manejarFallo(it) }
+                actualizarTextoAntiguedad()
+            } finally { _uiState.update { it.copy(estaSincronizando = false) } }
         }
     }
 
@@ -491,7 +516,10 @@ class ProductoViewModel(
                 fase = fase,
                 totalActivos = activos.size,
                 totalInactivos = inactivos.size,
-                totalBajoStock = bajoStock.size
+                totalBajoStock = bajoStock.size,
+                totalPendientes = inventarioCompleto.count { producto ->
+                    producto.id < 0L && it.envios.none { envio -> envio.id == producto.id && envio.fallida }
+                }
             )
         }
     }

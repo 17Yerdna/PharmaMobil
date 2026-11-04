@@ -18,3 +18,6 @@ captures
 **/xcshareddata/WorkspaceSettings.xcsettings
 node_modules/
 .gradle-user-home/
+androidApp/google-services.json
+.superpowers/
+docs/sesion13/respaldo/

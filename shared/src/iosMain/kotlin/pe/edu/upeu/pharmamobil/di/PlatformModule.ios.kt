@@ -19,6 +19,9 @@ import org.koin.dsl.module
  * La URL localhost aplica para ejecuciones en Simulador iOS.
  */
 actual val platformModule: Module = module {
+    single<pe.edu.upeu.pharmamobil.domain.permiso.GestorPermisos> {
+        pe.edu.upeu.pharmamobil.data.permiso.GestorPermisosIos()
+    }
     single<HttpClientEngine> { Darwin.create() }
     single<Compartidor> { CompartidorIos() }
     single<AlmacenSeguro> { AlmacenSeguroIos() }

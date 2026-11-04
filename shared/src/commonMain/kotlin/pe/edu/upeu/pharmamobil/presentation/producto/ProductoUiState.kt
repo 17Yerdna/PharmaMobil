@@ -66,6 +66,8 @@ data class ProductoUiState(
     val totalInactivos: Int = 0,
     val totalBajoStock: Int = 0,
     val totalPendientes: Int = 0,
+    val totalFallidas: Int = 0,
+    val envios: List<pe.edu.upeu.pharmamobil.domain.model.EstadoEnvio> = emptyList(),
     val estaSincronizando: Boolean = false,
     val ultimaSincronizacion: String? = null,
     val avisoRed: Boolean = false,
