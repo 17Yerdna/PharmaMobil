@@ -410,31 +410,7 @@ class ProductoViewModel(
      */
     fun simularOperacion403() {
         if (!platformConfig.esDepuracion) return
-        viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    operacion = Operacion.EnCurso(Operacion.Tipo.Crear),
-                    formulario = it.formulario.copy(estaGuardando = true)
-                )
-            }
-            val resultado = registrarProductoUseCase(
-                nombre = "Prueba Permisos 403",
-                precio = "99.90",
-                stock = "5",
-                activo = true
-            )
-            resultado.onSuccess { productoCreado ->
-                _uiState.update {
-                    it.copy(
-                        operacion = Operacion.Inactiva,
-                        formulario = it.formulario.copy(estaGuardando = false),
-                        mensajeExito = "Producto '${productoCreado.nombre}' registrado con éxito."
-                    )
-                }
-            }.onFailure { fallo ->
-                manejarFallo(fallo)
-            }
-        }
+        manejarFallo(ErrorApiException(ErrorApi.SinPermiso))
     }
 
     fun descartarMensajes() {

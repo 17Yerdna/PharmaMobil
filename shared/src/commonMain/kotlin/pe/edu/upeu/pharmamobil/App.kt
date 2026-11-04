@@ -736,7 +736,7 @@ private fun ContenidoDestino(
             LaunchedEffect(sesion.token) { viewModel.sincronizar() }
             ProductoScreen(
                 viewModel = viewModel,
-                puedeEscribir = sesion.puede("CATALOGO_ESCRIBIR")
+                puedeEscribir = "CATALOGO_ESCRIBIR" in sesion.permisos
             )
         }
         is Screen.Clientes -> ClienteScreen()
