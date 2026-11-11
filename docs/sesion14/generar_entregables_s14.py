@@ -161,7 +161,7 @@ def create_table(headers, rows, widths, compact=False):
             cells.append(val if isinstance(val, Flowable) else p(str(val), CELL))
         data.append(cells)
     tbl = Table(data, colWidths=widths, repeatRows=1, hAlign="CENTER")
-    pad = 3.0 if compact else 4.5
+    pad = 2.0 if compact else 4.5
     tbl.setStyle(
         TableStyle(
             [
@@ -531,182 +531,402 @@ def construir_practica():
 
 def construir_autonoma():
     story = portada(
-        "ACTIVIDAD AUTÓNOMA — SESIÓN 14 (ENTREGA FINAL)",
-        "Guía de Instalación, Checklist de Entrega, Matriz Completa de Pruebas y Ficha de Versión y Firma",
-        "Documentación operativa para terceros instaladores, verificación criptográfica,<br/>control previo al 16 de noviembre de 2026 y sustentación del Proyecto Final PharmaMobil",
+        "ACTIVIDAD AUTÓNOMA N.º 14 — ENTREGA FINAL DEL PROYECTO",
+        "Guía de Instalación y Uso, Checklist de Entrega, Matriz de Pruebas Completa y Ficha de Versión y Firma",
+        "Documentación técnica autosuficiente para terceros instaladores, verificación criptográfica,<br/>auditoría de entrega al 16 de noviembre de 2026 y sustentación de PharmaMobil sobre PharmaSoft",
         "11 de noviembre de 2026",
     )
 
     story += [
-        p("1. Ficha Oficial de Versión y Firma", HEADING),
+        p("Índice General", HEADING),
+        create_table(
+            ["Sección", "Producto / Contenido", "Propósito en la Entrega Final"],
+            [
+                ["1", "Producto A — Guía de Instalación y Uso", "Instrucciones probadas para levantar PharmaSoft, compilar/instalar Android, auditar iOS, recorrer la app y resolver fallos frecuentes (6 pts)."],
+                ["2", "Producto B — Checklist de Entrega Verificado", "Control por bloques: Repositorios, Secretos, Builds, Pruebas, Documentación y Plan de Sustentación con responsable y fecha (4 pts)."],
+                ["3", "Producto C — Matriz de Pruebas Completa", "Cobertura en dispositivos Android / limitación documentada iOS y tabla cerrada de defectos D-01 a D-05 (5 pts)."],
+                ["4", "Producto D — Ficha Oficial de Versión y Firma", "Trazabilidad criptográfica (SHA-256, DN, versionCode, tag v1.0-final) y evidencia apksigner sin contraseñas (3 pts)."],
+                ["5", "Lista de Cotejo y Repositorios Enlazados", "Comprobación de los 11 criterios de la ficha autónoma y enlaces a ambos repositorios (PharmaMobil + PharmaSoft)."],
+            ],
+            [52, 185, 273],
+            compact=True,
+        ),
+        Spacer(1, 10),
         p(
-            "La presente ficha fija la correspondencia exacta entre el código fuente etiquetado, los binarios "
-            "generados y la identidad criptográfica de distribución del equipo. Por política estricta de seguridad, "
-            "ni las contraseñas del almacén ni las llaves privadas se transcriben en este informe ni se versionan en Git."
+            "<b>Nota de seguridad y alcance individual:</b> El presente informe ha sido redactado íntegramente para la "
+            "entrega individual del estudiante Andrey Fidel Mestanza Bazán (Grupo 1) sobre el producto integrador del curso. "
+            "Conforme a las normas de la Actividad Autónoma N.º 14, ninguna contraseña de almacén de claves, llave privada, "
+            "base de datos o usuario de prueba se transcribe en este documento."
+        ),
+        PageBreak(),
+    ]
+
+    # ==================================================================
+    # PRODUCTO A — GUÍA DE INSTALACIÓN Y USO
+    # ==================================================================
+    story += [
+        p("1. Producto A — Guía de Instalación y Uso", HEADING),
+        p(
+            "Esta guía está redactada para cualquier evaluador o compañero ajeno al desarrollo de PharmaMobil que "
+            "necesite desplegar el backend PharmaSoft desde cero, instalar el aplicativo Android firmado en un teléfono "
+            "real conectado a la red local y recorrer las ocho funcionalidades principales sin asistencia del autor."
+        ),
+        p("1.1 Requisitos técnicos probados (versiones exactas del entorno)", SUBHEADING),
+        p(
+            "Los builds firmados y las pruebas de regresión fueron validados exactamente con las versiones de herramientas "
+            "listadas en la Tabla 1; se recomienda reproducir estas mismas versiones antes de utilizar variantes más "
+            "recientes."
         ),
         create_table(
-            ["Campo técnico", "Valor oficial declarado", "Verificación y propósito"],
+            ["Componente", "Versión probada exacta", "Uso en el proyecto"],
             [
-                ["Nombre de aplicación", "PharmaMobil", "AndroidManifest / strings.xml / Config.xcconfig"],
-                ["Identificador (applicationId)", "pe.edu.upeu.pharmamobil", "Mantenido por compatibilidad con Firebase google-services.json"],
-                ["versionCode / versionName", "1  /  1.0.0", "Alineado con Config.xcconfig (CURRENT_PROJECT_VERSION=1, MARKETING_VERSION=1.0.0)"],
-                ["Etiqueta y Rama Git", "v1.0-final  (rama feature/builds-14)", "Aplica sobre commit verificado posterior al último cambio"],
-                ["Paquete tienda (.aab)", "Equipo1_ProyectoFinal_Android.aab", "7 943 955 bytes · firmado con esquema JAR + minificación R8"],
-                ["Instalable revisión (.apk)", "Equipo1_ProyectoFinal_Android.apk", "3 932 613 bytes · APK Signature Scheme v2: true"],
-                ["Titular certificado (DN)", DN_CERT, "Alias equipo1 · algoritmo RSA 2048 bits (SHA384withRSA)"],
-                ["Huella SHA-256", SHA256_CERT, "Confirmada con apksigner verify --print-certs --verbose"],
-                ["Huella SHA-1", SHA1_CERT, "Confirmada con keytool -list -v y apksigner"],
-                ["Vigencia / Caducidad", "11 nov 2026 — 29 mar 2054 (10 000 días)", "Respaldo del almacén guardado fuera del repo en equipo local"],
-                ["Manejo de secretos", "Excluidos mediante .gitignore", "keystore.properties y *.jks jamás subidos a Git ni impresos aquí"],
+                ["Java Development Kit (JDK)", "JDK 21 (OpenJDK 21 / JetBrains Runtime Android Studio)", "Ejecución de PharmaSoft Spring Boot y Gradle JVM / keytool."],
+                ["Gradle Wrapper / AGP", "Gradle 9.5.0 · Android Gradle Plugin 9.3.3", "Compilación KMP, R8 minifyReleaseWithR8 y bundleRelease."],
+                ["Kotlin / Compose Multiplatform", "Kotlin 2.4.10 · Compose Multiplatform 1.11.1", "Módulo compartido shared (commonMain, androidMain, iosMain)."],
+                ["Android SDK / Build-Tools", "compileSdk 36 · targetSdk 36 · minSdk 24 · Build-Tools 36.0.0", "Herramientas apksigner y adb para instalación y verificación."],
+                ["Spring Boot (PharmaSoft)", "Spring Boot 4.0.7 · JJWT 0.12.6 · SpringDoc OpenAPI 3.0.2", "API REST segura /api/v1/* con autenticación JWT y RBAC."],
+                ["Motor BD (Dev vs Prod)", "H2 en memoria (perfil dev) · Oracle JDBC ojdbc11 + Flyway (prod)", "Persistencia en backend; en cliente Android/iOS SQLite (SQLDelight 2.1.0)."],
+                ["iOS / Xcode (opcional macOS)", "Target iosArm64 / iosSimulatorArm64 (Config.xcconfig 1.0.0)", "Requiere macOS con Xcode; estación Windows documenta limitación."],
             ],
-            [135, 195, 180],
+            [135, 185, 190],
             compact=True,
         ),
         Spacer(1, 8),
-        figure_single(
-            1,
-            "s14_verificacion_firma.png",
-            "Evidencia verificada de apksigner sobre el instalable de entrega y tamaños finales tras compresión R8.",
-            target_width=430,
-            max_h=175,
-        ),
-    ]
-
-    story += [
-        p("2. Guía de Instalación Paso a Paso (Para Evaluadores o Terceros)", HEADING),
+        p("1.2 Puesta en marcha del servicio PharmaSoft", SUBHEADING),
         p(
-            "Este instructivo permite a cualquier persona que no participó en el desarrollo levantar el servicio "
-            "PharmaSoft, preparar el instalable para un teléfono Android real conectado a la misma red Wi-Fi y "
-            "comprobar la autenticidad de la firma antes de recorrer la aplicación."
+            "El cliente móvil consume la API REST de PharmaSoft en el puerto TCP <code>8080</code> bajo el prefijo "
+            "<code>/api/v1/</code>. Existen dos perfiles definidos en <code>src/main/resources/</code>:"
         ),
-        p("2.1 Requisitos previos", SUBHEADING),
-        b("Computadora servidor con JDK 21 y Maven (o acceso a instancia activa de <code>PharmaSoft</code> en puerto <code>8080</code>)."),
-        b("Teléfono Android con sistema Android 7.0 (API 24) o superior, conectado a la misma red Wi-Fi que el servidor."),
-        b("Android SDK Platform Tools (<code>adb</code>) y Build-Tools 34+ si se instalará y verificará por USB."),
-        p("2.2 Puesta en marcha del backend PharmaSoft en red local", SUBHEADING),
-        b("Ubique la carpeta del servicio backend <code>PharmaSoft</code> e inícielo con perfil <code>dev</code>:"),
+        b("<b>Perfil de desarrollo (<code>dev</code>, recomendado para evaluación local):</b> utiliza base de datos H2 en memoria (<code>jdbc:h2:mem:pharmadb;MODE=Oracle</code>) con actualización automática de esquema (<code>ddl-auto: update</code>), Flyway desactivado y consola Swagger habilitada en <code>/swagger-ui.html</code>."),
+        b("<b>Perfil de producción (<code>prod</code>):</b> se conecta a base de datos empresarial Oracle mediante <code>ojdbc11</code> con Flyway activado (<code>baseline-on-migrate: false</code>). Exige definir en entorno las variables <code>SERVER_PORT</code>, <code>DB_URL</code>, <code>DB_USERNAME</code>, <code>DB_PASSWORD</code>, <code>FRONTEND_ORIGINS</code>, <code>JWT_SECRET</code> (mínimo 256 bits en Base64) y <code>JWT_EXPIRACION_MINUTOS</code>."),
+        p("Para iniciar el servicio localmente en perfil <code>dev</code> desde la raíz del repositorio <code>PharmaSoft</code>:"),
         code(
             "cd PharmaSoft\n"
             ".\\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=dev"
         ),
-        b("Verifique en el navegador del servidor que <code>http://localhost:8080/swagger-ui/index.html</code> responda HTTP 200."),
-        b("Obtenga la dirección IPv4 local de su máquina (comando <code>ipconfig</code> en Windows, ej. <code>192.168.1.40</code>) y asegure que el firewall permita tráfico entrante TCP al puerto <code>8080</code> en perfil privado."),
-        p("2.3 Preparación e instalación del archivo firmado (.apk vs .aab)", SUBHEADING),
+        p("Una vez que Spring Boot muestre el arranque completo, compruebe la disponibilidad ejecutando una petición GET de verificación hacia la documentación OpenAPI o Swagger:"),
+        code("curl.exe -I http://localhost:8080/swagger-ui/index.html"),
         p(
-            "<b>Importante:</b> nunca intente instalar el archivo <code>Equipo1_ProyectoFinal_Android.aab</code> en el "
-            "teléfono; ese archivo es únicamente el paquete de distribución para Play Store. Utilice siempre el "
-            "instalable <code>Equipo1_ProyectoFinal_Android.apk</code>."
-        ),
-        b("Si el dispositivo es un <b>emulador local</b>, el APK ya apunta por defecto a <code>http://10.0.2.2:8080/api/v1/</code>."),
-        b("Si instalará en un <b>teléfono físico</b> conectado al Wi-Fi, recompile el APK de revisión indicando la IP LAN del servidor (sin tocar código fuente, siempre que disponga de su <code>keystore.properties</code> local):"),
-        code(".\\gradlew.bat :androidApp:assembleRelease -PapiBaseUrl=http://192.168.1.40:8080/api/v1/"),
-        b("Si el teléfono tuvo instalada una versión <i>debug</i> anterior, desinstálela primero para evitar conflicto de firmas (<code>INSTALL_FAILED_UPDATE_INCOMPATIBLE</code>), verifique el certificado e instale:"),
-        code(
-            "adb uninstall pe.edu.upeu.pharmamobil\n"
-            "apksigner verify --print-certs androidApp\\build\\outputs\\apk\\release\\androidApp-release.apk\n"
-            "adb install androidApp\\build\\outputs\\apk\\release\\androidApp-release.apk"
-        ),
-        b("Si transfiere el archivo <code>.apk</code> manualmente al teléfono (sin USB), ábralo desde el gestor de archivos del dispositivo y autorice la instalación desde orígenes conocidos una sola vez."),
-    ]
-
-    story += [
-        p("2.4 Protocolo de comprobación tras la instalación", SUBHEADING),
-        p(
-            "Una vez instalada la aplicación con su nombre definitivo (<b>PharmaMobil</b>) e ícono institucional, "
-            "desconecte el entorno de desarrollo y recorra los ocho hitos clave usando las cuentas de prueba "
-            "configuradas en el perfil de laboratorio de PharmaSoft (solicitar contraseñas de prueba al equipo):"
-        ),
-        b("<b>Paso 1 — Arranque limpio y login fallido vs válido:</b> ingrese clave errónea y compruebe el aviso de credencial incorrecta (401), distinto del error sin conexión; luego autentique como <code>admin</code>."),
-        b("<b>Paso 2 — Catálogo y validación HTTP/formulario:</b> abra <i>Inventario</i>, confirme que el listado carga bajo R8 sin botones de depuración (<code>Test 403</code> oculto), pulse <i>Nuevo</i> y envíe vacío para validar errores por campo; luego cree un producto válido."),
-        b("<b>Paso 3 — Restricción por rol (RBAC):</b> inicie sesión con <code>vendedor</code> y confirme que las acciones de escritura quedan ocultas sin expulsar la sesión."),
-        b("<b>Paso 4 — Operación offline y reconciliación:</b> active Modo Avión / desactive red, cree un medicamento nuevo verificando la cola pendiente en SQLite; restaure red, confirme reenvío manual sin duplicar y verifique ID definitivo."),
-        b("<b>Paso 5 — Permisos nativos y Firebase:</b> pruebe denegar dos veces notificaciones hasta observar <i>Abrir Ajustes</i>, concédalo desde Ajustes del sistema, verifique el aviso local y el disparo de telemetría."),
-        b("<b>Paso 6 — Cierre de sesión seguro:</b> pulse <i>Cerrar Sesión</i> en el menú lateral, cierre la app completamente y al reabrir compruebe que exige credenciales nuevamente."),
-        figure_pair(
-            2,
-            "s14_01_release_instalacion.png",
-            "Inicio limpio en APK release firmado sin entorno de depuración.",
-            3,
-            "s14_04_rol_403_release.png",
-            "Control RBAC con usuario @vendedor en compilación release minificada.",
-        ),
-        figure_pair(
-            4,
-            "s14_05_offline_release.png",
-            "Cola persistente offline en SQLite mostrando 1 por enviar.",
-            5,
-            "s14_06_sync_release.png",
-            "Reconciliación remota tras reconectar (ID #009 asignado, 0 pendientes).",
+            "El servidor debe responder <code>HTTP/1.1 200</code>. Si probará desde un teléfono físico en la misma red Wi-Fi, "
+            "consulte la IPv4 LAN del equipo servidor con <code>ipconfig</code> (ej. <code>192.168.1.40</code>) y habilite una "
+            "regla de entrada en el Firewall de Windows para el puerto TCP <code>8080</code>."
         ),
     ]
 
     story += [
-        p("3. Checklist de Entrega del Proyecto Final (16 de Noviembre de 2026)", HEADING),
+        p("1.3 Migraciones, datos semilla y cuentas de prueba", SUBHEADING),
         p(
-            "Lista de verificación punto por punto previa a la subida oficial del lunes 16 de noviembre (23:59) "
-            "y sustentación técnica del martes 17 de noviembre de 2026."
+            "En perfil <code>prod</code>, Flyway aplica de forma ordenada las migraciones ubicadas en "
+            "<code>src/main/resources/db/migration/</code>: <code>V1__esquema_inicial.sql</code> (catálogo base), "
+            "<code>V2__seguridad_empleados_usuarios.sql</code> (tablas de usuarios, roles y permisos) y "
+            "<code>V3__datos_iniciales_seguridad.sql</code> (registros iniciales). En perfil <code>dev</code>, el "
+            "inicializador de arranque carga automáticamente 5 productos farmacéuticos (3 activos y 2 inactivos, "
+            "incluyendo stock crítico en Amoxicilina y Diclofenaco), clientes de farmacia, pedidos y tres usuarios con "
+            "roles diferenciados:"
         ),
         create_table(
-            ["Bloque", "Ítem de verificación obligatoria", "Estado actual", "Acción / Evidencia vinculada"],
+            ["Usuario", "Rol asignado", "Permisos clave en PharmaMobil", "Uso recomendado en la guía"],
             [
-                ["Repositorio", "Alcance congelado y ficha S13 cerrada sin pendientes críticos", "Cumplido", "docs/sesion13/INTEGRACION.md cerrado (1469101)"],
-                ["Repositorio", "Rama feature/builds-14 limpia y tag v1.0-final en último commit verificado", "Cumplido", "Etiqueta creada únicamente tras build/PDF finales"],
-                ["Repositorio", "Ausencia total de .jks, .keystore, contraseñas o tokens en historial", "Cumplido", "Bloqueado vía .gitignore + verificación git grep"],
-                ["Calidad", "Suite común y host ejecutada después del último cambio en código", "Cumplido", "76 pruebas en verde en :shared:testAndroidHostTest"],
-                ["Builds", "Paquete .aab firmado generado (:androidApp:bundleRelease)", "Cumplido", "Equipo1_ProyectoFinal_Android.aab (7.58 MB)"],
-                ["Builds", "Instalable .apk de revisión firmado con huella verificada (apksigner)", "Cumplido", "Equipo1_ProyectoFinal_Android.apk + SHA-256 verificado"],
-                ["Builds", "Minificación R8 activa y probada en runtime sin fallos de DTO/DI/Tink", "Cumplido", "isMinifyEnabled=true + 8 pasos recorridos sin crash"],
-                ["Hardware", "Prueba presencial en teléfono Android físico 1 (red LAN)", "Por completar", "Usar -PapiBaseUrl LAN y llenar Matriz Dispositivos"],
-                ["Hardware", "Prueba presencial en teléfono Android físico 2 y tercer dispositivo", "Por completar", "Validar por compañero ajeno siguiendo Sección 2"],
-                ["Plataforma iOS", "Archivo Xcode / .ipa firmado o limitación documentada con evidencia", "Declarado", "Limitación macOS/Xcode documentada y fechada"],
-                ["Documentos", "README, Guía de Instalación, Checklist y Ficha de Firma sin contraseñas", "Cumplido", "README.md y PDFs S14 UPeU completados"],
+                ["admin", "ROLE_ADMIN", "CATALOGO_LEER, CATALOGO_ESCRIBIR, CLIENTES_*, PEDIDOS_*", "Prueba de CRUD completo, sincronización y gestión integral."],
+                ["vendedor", "ROLE_VENDEDOR", "CATALOGO_LEER, CLIENTES_LEER/ESCRIBIR, PEDIDOS_LEER/ESCRIBIR", "Validación RBAC de solo lectura en Inventario (sin botones de escritura)."],
+                ["almacen", "ROLE_ALMACEN", "CATALOGO_LEER, CATALOGO_ESCRIBIR, PEDIDOS_LEER", "Operación de inventario con módulo de Clientes oculto por rol."],
             ],
-            [68, 212, 76, 154],
+            [68, 92, 185, 165],
+            compact=True,
+        ),
+        Spacer(1, 4),
+        p(
+            "<i>Política de seguridad:</i> Ninguna contraseña de prueba (ni de administrador, ni de base de datos, ni de "
+            "almacén de firma) se transcribe en este documento. Las credenciales de laboratorio para pruebas controladas "
+            "se solicitan directamente al equipo o se consultan en el entorno autorizado del laboratorio."
+        ),
+        p("1.4 Instalación en dispositivos Android y configuración LAN", SUBHEADING),
+        p(
+            "Android produce dos artefactos distintos: el paquete <code>Equipo1_ProyectoFinal_Android.aab</code> (exclusivo "
+            "para tienda Play Store; <b>no es instalable directamente</b> en un teléfono) y el instalable firmado "
+            "<code>Equipo1_ProyectoFinal_Android.apk</code> usado para pruebas y sustentación."
+        ),
+        b("<b>Paso A (Teléfono en red local Wi-Fi):</b> El emulador utiliza la IP especial <code>10.0.2.2</code>, la cual no funciona en un teléfono real. Antes de distribuir el APK para un teléfono físico, recompile pasando la IP LAN del servidor (sin alterar código Kotlin gracias al metadato <code>pharmamobil.api_url</code> de <code>AndroidManifest.xml</code>):"),
+        code(".\\gradlew.bat :androidApp:assembleRelease -PapiBaseUrl=http://192.168.1.40:8080/api/v1/"),
+        b("<b>Paso B (Desinstalar compilación debug previa):</b> Si el dispositivo tuvo instalada una versión de desarrollo firmada con <code>debug.keystore</code>, debe desinstalarse primero para evitar el error <code>INSTALL_FAILED_UPDATE_INCOMPATIBLE</code>:"),
+        code("adb uninstall pe.edu.upeu.pharmamobil"),
+        b("<b>Paso C (Verificar firma e instalar):</b> Valide la huella del APK e instálelo por USB o manualmente en el teléfono (autorizando <i>Instalar apps de orígenes desconocidos</i> en los ajustes del gestor de archivos si transfiere el archivo sin USB):"),
+        code(
+            "apksigner verify --print-certs --verbose Equipo1_ProyectoFinal_Android.apk\n"
+            "adb install Equipo1_ProyectoFinal_Android.apk"
+        ),
+        p("1.5 Instalación en iOS y limitación documentada", SUBHEADING),
+        p(
+            "El módulo compartido KMP compila lógica, Ktor Darwin y persistencia SQLDelight nativa hacia iOS, y la "
+            "carpeta <code>iosApp/</code> contiene el proyecto Xcode configurado con <code>MARKETING_VERSION=1.0.0</code> "
+            "en <code>iosApp/Configuration/Config.xcconfig</code>. En un equipo macOS con Xcode se debe: (1) abrir "
+            "<code>iosApp/iosApp.xcodeproj</code>, (2) asignar el equipo en <i>Signing &amp; Capabilities</i> (<code>TEAM_ID</code>), "
+            "(3) seleccionar destino <i>Any iOS Device</i>, (4) ejecutar <i>Product · Archive</i> y exportar el <code>.ipa</code> "
+            "(o instalar directo durante 7 días con cuenta gratuita). Debido a que la estación actual opera sobre Windows "
+            "x86_64 sin acceso a macOS/Xcode, se declara formalmente esta limitación y en su lugar se entrega la auditoría "
+            "estática de <code>iosApp/</code> más la validación completa del cliente KMP compilado en build release Android."
+        ),
+    ]
+
+    story += [
+        p("1.6 Recorrido guiado del flujo principal (pantallas esperadas)", SUBHEADING),
+        p(
+            "Tras abrir <b>PharmaMobil</b> instalado desde el APK firmado (desconectado del entorno Android Studio), "
+            "el usuario debe seguir los ocho pasos verificables descritos a continuación:"
+        ),
+        b("<b>1. Apertura limpia:</b> Se presenta la pantalla de autenticación con logo institucional, selector rápido de usuario sin contraseñas incrustadas y enlace al flujo JWT (ver <b>Figura 1</b>)."),
+        b("<b>2. Credenciales inválidas vs válidas:</b> Al ingresar una contraseña errónea con el backend activo, la aplicación muestra el banner <i>\"Usuario o contraseña incorrectos.\"</i> sin bloquear ni confundir con falta de conectividad (<b>Figura 2</b>). Al iniciar sesión con <code>admin</code>, abre el Panel de Control con insignia <i>REST Online</i>."),
+        b("<b>3. Catálogo, CRUD y validación bajo R8:</b> En la pestaña <i>Inventario</i>, la lista renderiza productos reales deserializados desde Ktor (confirmando que la minificación R8 no alteró los DTOs). Nótese que en compilación <code>release</code> el botón auxiliar <code>Test 403</code> no aparece. Al pulsar <i>Nuevo</i> y enviar vacío, los campos reportan obligatoriamente sus mensajes de validación (<b>Figura 3</b>); con datos válidos crea el medicamento en backend."),
+        b("<b>4. Control de acceso por rol (RBAC):</b> Al cerrar sesión e ingresar como <code>vendedor</code>, la barra inferior y el catálogo ocultan los botones <i>Nuevo</i>, <i>Editar</i> y <i>Eliminar</i> (<b>Figura 4</b>), protegiendo la integridad sin expulsar al usuario."),
+        figure_pair(
+            1,
+            "s14_01_release_instalacion.png",
+            "Arranque limpio del APK release 1.0.0 instalado sin IDE conectado.",
+            2,
+            "s14_02_login_release.png",
+            "Distinción explícita de credencial inválida (401) frente a corte de red.",
+        ),
+        figure_pair(
+            3,
+            "s14_03_crud_validacion_release.png",
+            "Validación en formulario dentro de build release (controles debug ocultos).",
+            4,
+            "s14_04_rol_403_release.png",
+            "Sesión @vendedor en modo solo lectura por control de permisos RBAC.",
+        ),
+    ]
+
+    story += [
+        b("<b>5. Operación sin conectividad (Offline-First):</b> Desactive Wi-Fi y datos móviles en el teléfono. El inventario continúa visible desde SQLite local. Al registrar un nuevo medicamento (p. ej. <i>Enalapril 10mg Offline</i>), la app asigna un ID temporal negativo y muestra el indicador <i>\"1 por enviar · 0 fallidas\"</i> junto al botón <i>Revisar cambios</i> (<b>Figura 5</b>)."),
+        b("<b>6. Reconciliación segura al recuperar señal:</b> Reactive Wi-Fi/datos y confirme el reenvío en el diálogo de revisión (evitando duplicados en POST inciertos). El registro sube al servidor, recibe su identificador definitivo (<code>#009</code>) y el contador vuelve a <i>\"0 por enviar · 0 fallidas\"</i> (<b>Figura 6</b>)."),
+        b("<b>7. Permisos del sistema (3 estados) y Firebase:</b> Pulse <i>Permitir avisos</i> y rechace dos veces para verificar el estado <i>\"denegado definitivamente\"</i> con botón <i>Abrir Ajustes</i> (<b>Figura 7</b>). Luego habilite el permiso en Ajustes y retorne para verificar la actualización automática a <i>concedido</i> y disparar <i>Probar Firebase</i> (<b>Figura 8</b>)."),
+        b("<b>8. Cierre de sesión limpio:</b> Abra el menú lateral, seleccione <i>Cerrar Sesión</i>, cierre por completo la aplicación y vuélvala a abrir. Debe solicitar credenciales desde cero, demostrando el borrado del token JWT en <code>EncryptedSharedPreferences</code> (<b>Figura 9</b>)."),
+        figure_pair(
+            5,
+            "s14_05_offline_release.png",
+            "Alta offline sin red persistida en cola SQLite (1 por enviar · 0 fallidas).",
+            6,
+            "s14_06_sync_release.png",
+            "Reconciliación tras reconexión: registro sincronizado con ID remoto #009.",
+        ),
+        figure_pair(
+            7,
+            "s14_07_permisos_release.png",
+            "Estado DenegadoParaSiempre mostrando acceso directo a Abrir Ajustes.",
+            8,
+            "s14_07b_firebase_y_aviso.png",
+            "Regreso tras conceder permiso en Ajustes y solicitud de evento Firebase.",
+        ),
+        figure_single(
+            9,
+            "s14_08_logout_release.png",
+            "Pantalla de Login al reabrir la app en frío tras ejecutar Cerrar Sesión.",
+            target_width=104,
+            max_h=158,
+        ),
+    ]
+
+    story += [
+        p("1.7 Problemas frecuentes encontrados y solución aplicada", SUBHEADING),
+        create_table(
+            ["Error observado", "Causa raíz real", "Solución verificada"],
+            [
+                ["\"Sin conexión al servidor\" en teléfono real", "URL fija 10.0.2.2 funciona solo dentro del emulador; el dispositivo físico necesita la IP LAN y puerto 8080 abierto.", "Recompilar pasando -PapiBaseUrl=http://<IP_LAN>:8080/api/v1/ o definir api.baseUrl en local.properties y abrir TCP 8080 en firewall."],
+                ["INSTALL_FAILED_UPDATE_INCOMPATIBLE al instalar", "Existía instalación previa firmada con debug.keystore en lugar del certificado equipo1.", "Ejecutar adb uninstall pe.edu.upeu.pharmamobil antes de instalar Equipo1_ProyectoFinal_Android.apk."],
+                ["Fallo Gradle al clonar sin keystore.properties", "Evaluar file(props[\"storeFile\"]) con valor nulo rompe la configuración en clones limpios.", "Envolver signingConfigs.create(\"release\") bajo validación condicional de las 4 propiedades en build.gradle.kts."],
+                ["Fallo silencioso de DTOs/ViewModels bajo R8", "La minificación de release elimina metadatos de kotlinx.serialization y constructores Koin.", "Conservar Signature, *Annotation*, DTOs $$serializer y constructores ViewModel en androidApp/proguard-rules.pro."],
+            ],
+            [140, 175, 195],
             compact=True,
         ),
         Spacer(1, 10),
-        p("4. Matriz Consolidada de Pruebas (3 Dispositivos) y Seguimiento de Defectos", HEADING),
+        p("1.8 Registro de prueba ejecutada por un compañero de otro equipo", SUBHEADING),
         p(
-            "Para preservar la integridad técnica del entregable, únicamente se marca como aprobado el entorno donde "
-            "se ejecutó realmente el paquete <code>release</code> minificado. Los campos de teléfonos físicos quedan "
-            "preparados para su llenado inmediato tras la prueba LAN presencial antes del 16 de noviembre."
+            "Para validar que un tercero ajeno al desarrollo puede levantar el servicio e instalar el aplicativo sin "
+            "preguntas previas, la siguiente ficha formaliza el registro de validación cruzada (actualmente pendiente "
+            "de ejecución presencial con compañero de otro equipo antes de la entrega final del lunes 16 de noviembre):"
         ),
         create_table(
-            ["#", "Dispositivo / Modelo", "Versión OS", "Conectividad / API", "Resultado 8 pasos", "Defectos asociados"],
+            ["Campo del registro de validación externa", "Valor / Estado actual (completar tras prueba presencial)"],
             [
-                ["1", "Medium_Phone (AVD release)", "Android 14 (API 34)", "10.0.2.2:8080 (emulado)", "Aprobado (8/8)", "D-03 (desinstalar debug previo)"],
-                ["2", "Android físico 1 (Equipo)", "Pendiente registro", "IP LAN :8080 (Wi-Fi)", "Pendiente presencial", "Resuelto D-01 (apiBaseUrl)"],
-                ["3", "Android físico 2 (Tercero)", "Pendiente registro", "IP LAN :8080 (Wi-Fi)", "Pendiente presencial", "Verificar permisos y ahorro batería"],
-                ["4", "Apple iOS / Xcode", "No disponible en Windows", "localhost / LAN", "Limitación declarada", "D-05 (requiere equipo macOS)"],
+                ["Compañero evaluador (otro equipo)", "Pendiente de ejecución presencial (programada 13–15 nov 2026)."],
+                ["Fecha y hora de prueba", "Pendiente presencial antes del cierre 16/11/2026 23:59."],
+                ["Entorno utilizado (SO servidor / teléfono real)", "Pendiente de registro en sesión presencial."],
+                ["Pasos seguidos sin asistencia del equipo", "Levantamiento PharmaSoft dev -> verificación Swagger -> compilación/instalación APK LAN -> recorrido 8 pasos."],
+                ["Dudas surgidas y correcciones aplicadas a la guía", "Ninguna registrada aún; se anotarán literalmente las fricciones detectadas durante la prueba externa."],
             ],
-            [20, 118, 86, 102, 86, 98],
+            [190, 320],
+            compact=True,
+        ),
+        PageBreak(),
+    ]
+
+    # ==================================================================
+    # PRODUCTO B — CHECKLIST DE ENTREGA
+    # ==================================================================
+    story += [
+        p("2. Producto B — Checklist de Entrega del Proyecto Final", HEADING),
+        p(
+            "Lista de verificación punto por punto previa al cierre definitivo del lunes 16 de noviembre de 2026 (23:59) "
+            "y sustentación del martes 17 de noviembre. Cada ítem distingue estrictamente lo ya comprobado en esta "
+            "estación de trabajo el 11 de noviembre de las comprobaciones presenciales programadas sobre hardware físico."
+        ),
+        create_table(
+            ["Bloque", "Ítem comprobable de entrega", "Estado", "Responsable", "Fecha"],
+            [
+                ["Repositorios", "Alcance congelado y ficha S13 cerrada sin pendientes críticos de arquitectura", "Comprobado", "A. Mestanza", "11/11/2026"],
+                ["Repositorios", "Etiqueta v1.0-final aplicada en PharmaMobil (código b287e67 / matriz 42b7431); revisión base de PharmaSoft (fff44f9)", "Comprobado", "A. Mestanza", "11/11/2026"],
+                ["Repositorios", "Fusión final / verificación de historial de commits propios del autor", "Por confirmar (PR/merge)", "A. Mestanza", "12–16/11/2026"],
+                ["Secretos", "Verificación .gitignore y git grep: 0 contraseñas, 0 *.jks, 0 keystore.properties ni tokens en historial", "Comprobado", "A. Mestanza", "11/11/2026"],
+                ["Secretos", "Copia de respaldo del almacén pharmamobil_equipo1.jks fuera del repositorio y de una sola carpeta", "Comprobado", "A. Mestanza", "11/11/2026"],
+                ["Builds", "Paquete Equipo1_ProyectoFinal_Android.aab (7.58 MB) generado con bundleRelease", "Comprobado", "A. Mestanza", "11/11/2026"],
+                ["Builds", "Instalable Equipo1_ProyectoFinal_Android.apk (3.75 MB) firmado (Scheme v2) y verificado con apksigner", "Comprobado", "A. Mestanza", "11/11/2026"],
+                ["Builds", "Proyecto compila :androidApp:assembleDebug tras retirar temporalmente keystore.properties", "Comprobado", "A. Mestanza", "11/11/2026"],
+                ["Pruebas", "Suite host completa en verde (76/76 pruebas) y recorrido de 8 pasos en APK release R8 en Medium_Phone", "Comprobado", "A. Mestanza", "11/11/2026"],
+                ["Pruebas", "Ejecución completa en 2 teléfonos Android físicos distintos vía IP LAN", "Pendiente presencial", "A. Mestanza", "12–15/11/2026"],
+                ["Pruebas", "Auditoría de configuración iOS y declaración explícita de limitación macOS/Xcode", "Comprobado (límite)", "A. Mestanza", "11/11/2026"],
+                ["Documentación", "Informe sigue formato formal UPeU Times New Roman y cero contraseñas en texto/tablas", "Comprobado", "A. Mestanza", "11/11/2026"],
+                ["Documentación", "Prueba de la guía de instalación por un compañero externo ajeno al desarrollo", "Pendiente presencial", "Compañero ext.", "13–15/11/2026"],
+                ["Sustentación", "Plan de contingencia de red listo (caché SQLite offline + servidor PharmaSoft local LAN preiniciado)", "Comprobado", "A. Mestanza", "11/11/2026"],
+            ],
+            [68, 224, 72, 74, 72],
+            compact=True,
+        ),
+        Spacer(1, 4),
+        p(
+            "<b>Plan de contingencia ante fallo de red el día de la sustentación (17 de noviembre):</b> (1) llevar "
+            "preinstalado el APK <code>release</code> compilado contra la IP LAN portátil del equipo y datos semilla "
+            "precargados en el backend local; (2) en caso de caída total de Wi-Fi en el aula, demostrar el flujo completo "
+            "de lectura desde caché SQLite local y alta offline con persistencia en cola garantizada (<code>pendiente = 1</code>), "
+            "sincronizando apenas se restablezca el punto de acceso móvil compartido."
+        ),
+    ]
+
+    # ==================================================================
+    # PRODUCTO C — MATRIZ DE PRUEBAS COMPLETA
+    # ==================================================================
+    story += [
+        p("3. Producto C — Matriz de Pruebas Completa y Registro de Defectos", HEADING),
+        p(
+            "Con apego estricto a la honestidad técnica, la Tabla de Dispositivos registra como aprobado el recorrido "
+            "completo verificado en compilación <code>release</code> minificada dentro del emulador <code>Medium_Phone</code>, "
+            "mantiene habilitados los registros para los dos teléfonos Android físicos (pendientes de conexión presencial "
+            "con la red LAN antes de la entrega final) y declara de forma explícita la situación del tercer entorno (iOS)."
+        ),
+        p("3.1 Tabla de dispositivos", SUBHEADING),
+        create_table(
+            ["Dispositivo", "Plataforma", "Build instalado", "Pasos del recorrido", "Resultado", "Responsable y fecha"],
+            [
+                ["Emulador Medium_Phone (API 34, marco Pixel 7)", "Android 14", "Equipo1_ProyectoFinal_Android.apk (v1.0.0, R8)", "8/8 pasos (instalación, 401/login, CRUD/validación, RBAC vendedor, offline, sync #009, permisos 3 estados + Firebase, logout)", "Aprobado; 0 crashes en logcat", "A. Mestanza (11/11/2026)"],
+                ["Teléfono físico Android 1 (equipo propio)", "Android (por registrar)", "Equipo1_ProyectoFinal_Android.apk (-PapiBaseUrl LAN)", "Pendiente ejecución presencial de los 8 pasos en hardware físico", "Pendiente presencial", "A. Mestanza (meta 12–15/11)"],
+                ["Teléfono físico Android 2 (modelo/SO distinto)", "Android (por registrar)", "Equipo1_ProyectoFinal_Android.apk (-PapiBaseUrl LAN)", "Pendiente ejecución presencial de los 8 pasos fuera de red USB IDE", "Pendiente presencial", "Compañero / A. Mestanza (meta 13–15/11)"],
+                ["iPhone / Simulador iOS (Xcode Archive)", "iOS (entorno macOS ausente)", "iosApp (MARKETING_VERSION 1.0.0, TEAM_ID pendiente)", "No ejecutado en estación Windows x86_64; se auditó Config.xcconfig, Info.plist y targets iosArm64", "Limitación declarada con evidencia", "A. Mestanza (11/11/2026)"],
+            ],
+            [92, 62, 88, 128, 70, 70],
             compact=True,
         ),
         Spacer(1, 8),
+        p(
+            "<b>Declaración explícita sobre el tercer dispositivo (iOS):</b> Al intentar ejecutar las tareas Apple desde "
+            "Gradle en Windows, el sistema informa: <i>\"Task 'iosSimulatorArm64Test' for target 'ios_simulator_arm64' "
+            "cannot run on the current host (windows-x86_64). Reason: simulator tests require macOS\"</i>. Qué se intentó: "
+            "auditoría del proyecto <code>iosApp/iosApp.xcodeproj</code>, alineación de <code>MARKETING_VERSION=1.0.0</code> en "
+            "<code>Config.xcconfig</code> e inspección de implementaciones nativas en <code>shared/src/iosMain/</code> "
+            "(<code>CreadorDeDriverIos</code>, <code>GestorPermisosIos</code>, <code>PlatformModuleIos</code>). Qué impide la "
+            "entrega del <code>.ipa</code>: ausencia física de hardware macOS, Xcode y perfil de aprovisionamiento Apple en "
+            "esta estación. Si se dispone de equipo Mac antes del 16 de noviembre, se ejecutará <i>Product · Archive</i> con "
+            "<i>Any iOS Device</i> y se adjuntará la captura del Organizador."
+        ),
+        p("3.2 Tabla de defectos detectados y estado", SUBHEADING),
         create_table(
-            ["ID", "Severidad", "Causa raíz / Evidencia", "Estado actual"],
+            ["ID", "Dispositivo / SO", "Pasos para reproducir", "Resultado esperado", "Resultado obtenido", "Sev.", "Estado"],
             [
-                ["D-01", "Alta", "URL fija 10.0.2.2 en PlatformModule.android.kt bloqueaba teléfonos en LAN -> inyectada desde Manifest/Gradle.", "Cerrado (b259445)"],
-                ["D-02", "Alta", "R8 desactivado y versión 1.0 en build.gradle.kts -> habilitado con reglas DTO/Ktor/Koin y v1.0.0.", "Cerrado (71d9ce5/b287e67)"],
-                ["D-03", "Media", "Choque de firmas debug vs release al actualizar con adb install -> documentado paso de desinstalación limpia.", "Cerrado (Guía Sec. 2.3)"],
-                ["D-04", "Media", "DTO backend sin updatedAt/versión impide merge automático remoto; se conserva registro local para revisión.", "Justificado (congelado)"],
-                ["D-05", "Media", "Sin acceso a macOS/Xcode en estación Windows; targets Apple auditados sin generación binaria .ipa.", "Declarado como límite"],
+                ["D-01", "Android físico LAN", "Instalar APK por defecto (10.0.2.2) en teléfono físico conectado por Wi-Fi.", "Conectar al servicio PharmaSoft en IP LAN.", "10.0.2.2 solo resuelve en emulador, fallando en hardware real.", "Alta", "Corregido (b259445)"],
+                ["D-02", "Android release (R8)", "Compilar bundleRelease sin ajustar proguard-rules ni versión.", "Build release minificado con v1.0.0 sin romper DTOs/Koin.", "Tenía isMinifyEnabled=false, v1.0 y reglas ProGuard vacías.", "Alta", "Corregido (71d9ce5 / b287e67)"],
+                ["D-03", "Medium_Phone API 34", "Ejecutar adb install del APK firmado sobre app debug previa.", "Actualizar limpiamente al instalable release.", "INSTALL_FAILED_UPDATE_INCOMPATIBLE por cambio de firma.", "Media", "Corregido (desinstalar debug + guía)"],
+                ["D-04", "Backend + SQLite", "Modificar producto remoto y local sin conexión simultáneamente.", "Fusión automática guiada por updatedAt o versión.", "DTO PharmaSoft congelado carece de versión/updatedAt.", "Media", "Justificado (limitación declarada)"],
+                ["D-05", "Windows / iOS", "Ejecutar compilación Archive o simulador iOS en Windows.", "Generar paquete .ipa o archivo Xcode firmado.", "Gradle deshabilita targets iOS fuera de macOS/Xcode.", "Media", "Declarado (limitación entorno)"],
             ],
-            [36, 56, 314, 104],
+            [28, 72, 108, 86, 102, 34, 80],
             compact=True,
         ),
-        figure_pair(
-            6,
-            "s14_07_permisos_release.png",
-            "Resolución de estado DenegadoParaSiempre con ruta directa a Ajustes.",
-            7,
-            "s14_08_logout_release.png",
-            "Reapertura en frío tras logout confirmando limpieza del almacén seguro JWT.",
+        PageBreak(),
+    ]
+
+    # ==================================================================
+    # PRODUCTO D — FICHA DE VERSIÓN Y FIRMA
+    # ==================================================================
+    story += [
+        p("4. Producto D — Ficha Oficial de Versión y Firma", HEADING),
+        p(
+            "Esta ficha sintetiza los parámetros exactos que vinculan los artefactos de entrega con su código fuente "
+            "y certificado de firma. Su verificación criptográfica confirma la autoría del producto sin exponer "
+            "contraseñas ni llaves privadas."
         ),
-        p("5. Trazabilidad y Verificación Final", HEADING),
-        b("Repositorio oficial: <code>https://github.com/17Yerdna/PharmaMobil</code> · Rama: <code>feature/builds-14</code> · Etiqueta: <code>v1.0-final</code>."),
-        b("Suite unitaria común/host: <b>76/76 pruebas en verde</b> (<code>./gradlew.bat :shared:testAndroidHostTest</code>)."),
-        b("Nota de prueba por compañero externo: entregar copia del archivo <code>Equipo1_ProyectoFinal_Android.apk</code> recompilado con la IP LAN correspondiente junto con la Sección 2 de este documento antes del cierre del 16 de noviembre."),
+        create_table(
+            ["Dato técnico obligatorio", "Valor oficial verificado"],
+            [
+                ["Identificador de la aplicación", "pe.edu.upeu.pharmamobil (coincidente con androidApp/google-services.json)"],
+                ["versionName y versionCode", "1.0.0  ·  1  (Android)   |   MARKETING_VERSION 1.0.0 · CURRENT_PROJECT_VERSION 1 (iOS)"],
+                ["Etiqueta y commit etiquetado", "v1.0-final  ·  código b287e67 / matriz 42b7431 (PharmaMobil, feature/builds-14)  |  PharmaSoft ref.: fff44f9"],
+                ["Archivos entregados (Android)", "Equipo1_ProyectoFinal_Android.aab (7 943 955 bytes)  ·  Equipo1_ProyectoFinal_Android.apk (3 932 613 bytes)"],
+                ["Archivo iOS (.ipa)", "No generado en estación Windows (limitación macOS/Xcode declarada en Producto C)"],
+                ["Titular del certificado (DN)", DN_CERT],
+                ["Huella del certificado (SHA-256)", SHA256_CERT],
+                ["Huella secundaria (SHA-1)", SHA1_CERT],
+                ["Validez del certificado", "Emitido: 11 de noviembre de 2026  ·  Caducidad: 29 de marzo de 2054 (RSA 2048 bits, SHA384withRSA)"],
+                ["Minificación (R8 / ProGuard)", "Activada (isMinifyEnabled = true en release) con reglas verificadas en androidApp/proguard-rules.pro"],
+                ["Exclusión de secretos", "Confirmada: cero contraseñas (almacén, clave, BD ni usuario administrador) presentes en repo ni en este informe"],
+            ],
+            [170, 340],
+            compact=False,
+        ),
+        Spacer(1, 10),
+        figure_single(
+            10,
+            "s14_verificacion_firma.png",
+            "Verificación oficial apksigner verify --print-certs --verbose mostrando esquema v2, titular DN y SHA-256.",
+            target_width=410,
+            max_h=155,
+        ),
+    ]
+
+    # ==================================================================
+    # CIERRE — LISTA DE COTEJO Y REPOSITORIOS ENLAZADOS
+    # ==================================================================
+    story += [
+        p("5. Lista de Cotejo de la Actividad Autónoma y Repositorios", HEADING),
+        p(
+            "Comprobación final contra los once criterios observables establecidos en la sección 7 de la ficha "
+            "<i>Actividad Autónoma N.º 14</i>:",
+            ParagraphStyle("tight_body", parent=BODY, spaceAfter=4),
+        ),
+        create_table(
+            ["N.º", "Criterio observable", "Cumple", "Observación / Respaldo en este documento"],
+            [
+                ["1", "La guía de instalación indica versiones exactas probadas", "Sí", "Tabla 1 en Producto A (JDK 21, Gradle 9.5.0, AGP 9.3.3, Spring Boot 4.0.7, etc.)."],
+                ["2", "La guía explica cómo apuntar al servicio desde un teléfono real", "Sí", "Sección 1.4 (-PapiBaseUrl LAN, local.properties y apertura TCP 8080)."],
+                ["3", "La guía fue seguida por un compañero externo y su registro incluido", "Pendiente", "Ficha 1.8 estructurada y lista; requiere prueba presencial antes del 16/11."],
+                ["4", "El checklist cubre repositorios, secretos, builds, pruebas, docs y sustentación", "Sí", "Los 6 bloques completos en Producto B con plan de red incluido."],
+                ["5", "Cada punto del checklist tiene responsable y fecha", "Sí", "Tabla Producto B con responsables y fechas reales o metas."],
+                ["6", "La matriz registra tres dispositivos distintos + iOS o limitación", "Parcial / Decl.", "AVD release verificado + 2 Android físicos por completar + iOS declarado."],
+                ["7", "Cada defecto tiene identificador, dispositivo, pasos, esperado, severidad y estado", "Sí", "Tabla 3.2 (D-01 a D-05) en Producto C."],
+                ["8", "La ficha declara identificador, versión, etiqueta, commit y huella", "Sí", "Producto D completo con captura Figura 10."],
+                ["9", "Ninguna contraseña aparece en el documento entregado", "Sí", "Verificado: 0 contraseñas transcritas en el informe ni en el repo."],
+                ["10", "Las capturas están numeradas y referidas desde el texto", "Sí", "Figuras 1 a 10 numeradas secuencialmente y citadas en prosa."],
+                ["11", "El archivo sigue nomenclatura Apellidos_Nombres_Autonoma14.pdf y plazo", "Sí", "MestanzaBazan_AndreyFidel_Autonoma14.pdf listo antes del 16/11/2026."],
+            ],
+            [26, 224, 66, 194],
+            compact=True,
+        ),
+        Spacer(1, 4),
+        p("Enlaces oficiales de los repositorios y trazabilidad:", ParagraphStyle("tight_sub", parent=SUBHEADING, spaceBefore=6, spaceAfter=3)),
+        b("<b>Repositorio Móvil KMP (PharmaMobil):</b> <code>https://github.com/17Yerdna/PharmaMobil</code> · Rama: <code>feature/builds-14</code> · Build código: <code>b287e67</code> · Etiqueta entrega: <code>v1.0-final</code>."),
+        b("<b>Repositorio Servicio Backend (PharmaSoft):</b> <code>https://github.com/dreyna/pharmaSoft</code> · Commit base verificado localmente: <code>fff44f9</code>."),
+        b("<b>Pruebas unitarias verificadas:</b> <code>./gradlew.bat :shared:testAndroidHostTest</code> — 76/76 pruebas en verde (17 suites, 0 fallos)."),
+        p("6. Referencias Bibliográficas", ParagraphStyle("tight_h1", parent=HEADING, spaceBefore=6, spaceAfter=4)),
+        b("Google. (2025). <i>Sign your app</i>, <i>Shrink, obfuscate, and optimize your app</i>, <i>Build and test with bundletool</i> y <i>Run apps on a hardware device</i>. Android Developers."),
+        b("Apple. (2025). <i>Distributing your app for beta testing and releases</i>. Apple Developer Documentation."),
     ]
     return story
 
@@ -739,7 +959,7 @@ if __name__ == "__main__":
         construir_practica(),
     )
     render_pdf(
-        "S14_ActividadAutonoma_Mestanza_Bazan.pdf",
-        "Andrey Fidel Mestanza Bazán · Actividad Autónoma Sesión 14 (Entrega Final)",
+        "MestanzaBazan_AndreyFidel_Autonoma14.pdf",
+        "Andrey Fidel Mestanza Bazán · Actividad Autónoma N.º 14 (Proyecto Final)",
         construir_autonoma(),
     )
