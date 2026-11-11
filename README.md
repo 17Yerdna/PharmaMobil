@@ -166,3 +166,54 @@ La verificación de backend autenticado confirmó por `GET /api/v1/productos` el
 
 
 
+---
+
+## Sesión 13–14: Firma Digital, Builds Release (R8), URL Configurable y Validación
+
+### 1. Firma de Entrega sin Secretos en el Repositorio
+Las credenciales del certificado de distribución nunca se versionan. `.gitignore` excluye `keystore.properties`, `*.jks`, `*.keystore`, `*.apk`, `*.aab`, `*.apks` y `entregas_s14/`.
+
+Para compilar variantes `release`, crea un archivo `keystore.properties` en la raíz del proyecto (fuera de Git):
+```properties
+storeFile=<ruta-absoluta-al-archivo.jks>
+storePassword=<contraseña-del-almacén>
+keyAlias=<alias-del-certificado>
+keyPassword=<contraseña-de-la-clave>
+```
+Si `keystore.properties` no existe en un clon nuevo, `:androidApp:assembleDebug` abre y compila con normalidad porque `androidApp/build.gradle.kts` carga la configuración de firma de manera condicional.
+
+### 2. Versionado y Metadatos de Entrega
+- **Identificador (`applicationId`):** `pe.edu.upeu.pharmamobil` (emparejado con `androidApp/google-services.json` y proyecto Firebase).
+- **`versionCode`:** `1`
+- **`versionName`:** `"1.0.0"` (alineado con `MARKETING_VERSION=1.0.0` en `iosApp/Configuration/Config.xcconfig`).
+- **Minificación:** `isMinifyEnabled = true` en `buildTypes.release` con reglas mínimas en `androidApp/proguard-rules.pro` para `kotlinx.serialization`, DTOs genéricos Ktor, constructores `ViewModel` en Koin y trazas Crashlytics.
+
+### 3. URL de Backend Configurable para Teléfonos Físicos (Red LAN)
+En el emulador Android la app apunta por defecto a `http://10.0.2.2:8080/api/v1/`. En dispositivos físicos dentro de la red local, `AndroidManifest.xml` inyecta `<meta-data android:name="pharmamobil.api_url" android:value="${apiBaseUrl}" />` mediante `manifestPlaceholders["apiBaseUrl"]` sin modificar código fuente:
+- Opción A (persistente en `local.properties`):
+  ```properties
+  api.baseUrl=http://<IP_LAN_SERVIDOR>:8080/api/v1/
+  ```
+- Opción B (parámetro puntual en Gradle):
+  ```powershell
+  .\gradlew.bat :androidApp:assembleRelease -PapiBaseUrl=http://192.168.1.40:8080/api/v1/
+  ```
+Asegura además que el firewall del equipo donde corre PharmaSoft permita tráfico TCP entrante al puerto `8080`.
+
+### 4. Comandos Oficiales de Empaquetado y Verificación
+- **Pruebas unitarias (`commonTest` + `androidHostTest`):**
+  ```powershell
+  .\gradlew.bat :shared:testAndroidHostTest
+  ```
+- **Paquete de aplicación firmado para tienda (`.aab`):**
+  ```powershell
+  .\gradlew.bat :androidApp:bundleRelease
+  ```
+- **Instalable firmado de revisión (`.apk`):**
+  ```powershell
+  .\gradlew.bat :androidApp:assembleRelease
+  ```
+- **Verificación criptográfica del certificado:**
+  ```powershell
+  apksigner verify --print-certs --verbose androidApp\build\outputs\apk\release\androidApp-release.apk
+  ```
