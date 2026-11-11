@@ -12,6 +12,13 @@ val propsLocales = Properties().apply {
     if (archivoLocal.exists()) archivoLocal.inputStream().use(::load)
 }
 
+val propsFirma = Properties().apply {
+    val archivoFirma = rootProject.file("keystore.properties")
+    if (archivoFirma.exists()) archivoFirma.inputStream().use(::load)
+}
+val tieneFirma = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+    .all { !propsFirma.getProperty(it).isNullOrBlank() }
+
 android {
     namespace = "pe.edu.upeu.pharmamobil"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
@@ -21,11 +28,21 @@ android {
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
-        versionName = "1.0"
+        versionName = "1.0.0"
         val apiBaseUrl = providers.gradleProperty("apiBaseUrl").orNull
             ?: propsLocales.getProperty("api.baseUrl")
             ?: "http://10.0.2.2:8080/api/v1/"
         manifestPlaceholders["apiBaseUrl"] = apiBaseUrl
+    }
+    signingConfigs {
+        if (tieneFirma) {
+            create("release") {
+                storeFile = file(propsFirma.getProperty("storeFile"))
+                storePassword = propsFirma.getProperty("storePassword")
+                keyAlias = propsFirma.getProperty("keyAlias")
+                keyPassword = propsFirma.getProperty("keyPassword")
+            }
+        }
     }
     packaging {
         resources {
@@ -34,7 +51,8 @@ android {
     }
     buildTypes {
         release {
-            isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release")
+            isMinifyEnabled = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
