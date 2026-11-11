@@ -1,8 +1,15 @@
+import java.util.Properties
+
 plugins {
     id("com.google.gms.google-services")
     id("com.google.firebase.crashlytics")
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeCompiler)
+}
+
+val propsLocales = Properties().apply {
+    val archivoLocal = rootProject.file("local.properties")
+    if (archivoLocal.exists()) archivoLocal.inputStream().use(::load)
 }
 
 android {
@@ -15,6 +22,10 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
         versionName = "1.0"
+        val apiBaseUrl = providers.gradleProperty("apiBaseUrl").orNull
+            ?: propsLocales.getProperty("api.baseUrl")
+            ?: "http://10.0.2.2:8080/api/v1/"
+        manifestPlaceholders["apiBaseUrl"] = apiBaseUrl
     }
     packaging {
         resources {
