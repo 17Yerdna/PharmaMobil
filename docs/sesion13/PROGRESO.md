@@ -1,0 +1,21 @@
+# SDD ledger — plan: docs/superpowers/plans/2026-11-04-sesion13-integrador.md
+
+- Rama: codex/feature/integrador-13, desde feature/offline-first-mestanza.
+- Portada: Andrey Fidel Mestanza Bazán, código 202410351, grupo 1; reutilizar estilo de entregables anteriores según instrucción del usuario.
+- Usuario autorizó respaldo y limpieza exclusivamente de pe.edu.upeu.pharmamobil en Medium Phone. Respaldo TAR local generado (33792 bytes, exit 0), excluido de Git por contener datos privados.
+- Firebase: archivo presente y paquete comprobado; no se imprimieron claves.
+- Ejecución: inline, cambios en rama aislada dentro del checkout existente para conservar configuración local Android.
+- Pre-flight 2→3→4: EstadoEnvio definido en persistencia y consumido en repositorio y UI; firmas compatibles.
+- Pre-flight 5→UI: permiso de notificaciones independiente del catálogo; usar solo ese permiso.
+- Pre-flight 6→3: telemetría opcional para pruebas, proveedor real en DI de producción.
+- Baseline: primera ejecución bloqueada por conexión local al daemon en sandbox; repetida con escalación.
+- Tarea 1: en curso; no hay recorrido final ni evidencia nueva todavía.
+- Tareas 2–7: pendientes.
+- Backend: se levantó `C:/Users/andre/OneDrive/Desktop/PharmaSoft` con Maven y perfil dev. Swagger HTTP 200 y OpenAPI comprobado; H2 en memoria. No se modificó código del backend.
+- RED observado: PoliticaReintento ausente; después ColaSesion13Test, GestorPermisosTest y TelemetriaTest fallaron por interfaces aún ausentes.
+- Primera suite tras persistencia: 67 pruebas, 66 pasan y falla MigracionEsquemaHostTest por consultar columnas v3 tras migrar solo hasta v2. Corregida la prueba para recorrer 1→2→versión actual y verificar ID pendiente y timestamp previos; pendiente nueva ejecución.
+- Compilación Firebase en curso; no hay instalación verificada todavía.
+- Verificación actual: suite completa de 73 pruebas correcta y assembleDebug exitosa (3m10s). Incluye migración con pendientes/timestamp, propietario de cola, espera y cinco fallos, no reenvío de POST incierto, preservación de 400, estado UI y cancelación RED→GREEN.
+- Cambios de contrato en pruebas previas: dos escenarios de reconexión ahora confirman reenvío tras el plazo; no se debilitó la comprobación de ID remoto ni de exclusión mutua.
+- App instalada en Medium Phone y primera apertura capturada tras respaldo y limpieza autorizados. Falta recorrido final, consola Firebase, revisión y PDF.
+- Ruling: informe de baseline limitado a assembleDebug previo (correcto); la primera suite ya incluyó un test nuevo y no constituye baseline limpio. Se conservará comparación de la suite completa antes del cierre.

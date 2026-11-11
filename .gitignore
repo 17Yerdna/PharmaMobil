@@ -21,3 +21,10 @@ node_modules/
 androidApp/google-services.json
 .superpowers/
 docs/sesion13/respaldo/
+keystore.properties
+*.jks
+*.keystore
+*.apk
+*.aab
+*.apks
+entregas_s14/
