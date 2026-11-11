@@ -1,21 +1,19 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# Reglas R8 / ProGuard mínimas para PharmaMobil (Sesión 14)
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Conservar metadatos de firma genérica, anotaciones y líneas para Crashlytics / deserialización
+-keepattributes Signature,InnerClasses,EnclosingMethod,*Annotation*,SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Conservar modelos DTO, serializadores generados por kotlinx.serialization y tipos genéricos (PaginaResponseDto<T>)
+-keep,includedescriptorclasses class pe.edu.upeu.pharmamobil.data.remote.dto.** { *; }
+-keep @kotlinx.serialization.Serializable class pe.edu.upeu.pharmamobil.data.remote.dto.** { *; }
+-keep,includedescriptorclasses class pe.edu.upeu.pharmamobil.data.remote.dto.**$* { *; }
+-keepclassmembers class * {
+    @kotlinx.serialization.Serializable <fields>;
+}
+-keep class kotlinx.serialization.KSerializer
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Conservar constructores de ViewModels instanciados vía Koin
+-keep class * extends androidx.lifecycle.ViewModel {
+    <init>(...);
+}
